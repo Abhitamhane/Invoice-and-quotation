@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoices and quotations</title>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Bill book</h1>
+    <button data-a="quote">New quotation</button>
+    <button data-a="invoice">New invoice</button>
+    <button data-a="save" class="main">Save</button>
+    <button data-a="print">Print / PDF</button>
+    <button data-a="copy">Duplicate</button>
+    <button data-a="convert">Convert to invoice</button>
+    <button data-a="backup">Export backup</button>
+    <label class="btn">Import backup<input id="import" type="file" accept=".json" hidden></label>
+    <p id="msg" role="status"></p>
+  </header>
+  <aside><input id="search" placeholder="Search number or client" aria-label="Search"><ul id="list"></ul></aside>
+  <form id="editor"></form>
+  <main id="sheet"></main>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
