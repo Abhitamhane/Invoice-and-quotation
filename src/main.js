@@ -62,26 +62,30 @@ function editor() {
 
 function sheet() {
   const t = totals(d), inv = d.type === 'invoice';
-  const who = p => `<strong>${esc(p.name)}</strong><br>${esc(p.address).replace(/\n/g, '<br>')}
-    ${p.gstin ? `<br>GSTIN: ${esc(p.gstin)}` : ''}<br>${[p.phone, p.email].filter(Boolean).map(esc).join(', ')}`;
+  const who = p => `<div class="party-details"><strong>${esc(p.name)}</strong>
+    ${p.address ? `<div class="party-address">${esc(p.address).replace(/\n/g, '<br>')}</div>` : ''}
+    ${p.gstin ? `<div class="party-meta">GSTIN: ${esc(p.gstin)}</div>` : ''}
+    ${[p.phone, p.email].filter(Boolean).map(x => `<span class="party-meta">${esc(x)}</span>`).join('')}</div>`;
   const row = (a, b, c = '') => `<tr class="${c}"><th>${a}</th><td>${b}</td></tr>`;
   const taxes = d.gstEnabled === false ? '' : d.supply === 'intra'
     ? row('CGST', money(Math.round(t.tax * 50) / 100)) + row('SGST', money(t.tax - Math.round(t.tax * 50) / 100))
     : row('IGST', money(t.tax));
   $('#sheet').className = d.type;
   $('#sheet').innerHTML = `
-  <div class="head"><div>${d.from.logo.startsWith('data:image/') ? `<img src="${esc(d.from.logo)}" alt="Logo">` : ''}<p>${who(d.from)}</p></div>
-    <div><h2>${inv ? (d.gstEnabled === false ? 'Invoice' : 'Tax invoice') : 'Quotation'}</h2><p>${esc(d.no)}<br>Date: ${esc(d.date)}<br>${inv ? 'Due' : 'Valid until'}: ${esc(d.due)}
-    ${d.ref ? `<br>Quotation ref: ${esc(d.ref)}` : ''}</p></div></div>
-  <p>${inv ? 'Billed to' : 'Prepared for'}<br>${who(d.to)}</p>
+  <div class="head"><div class="seller">${d.from.logo.startsWith('data:image/') ? `<img class="brand-logo" src="${esc(d.from.logo)}" alt="Logo">` : ''}${who(d.from)}</div>
+    <div class="doc-info"><h2>${inv ? (d.gstEnabled === false ? 'Invoice' : 'Tax invoice') : 'Quotation'}</h2>
+      <div class="doc-number">${esc(d.no)}</div>
+      <div class="doc-dates"><div><span>Date</span><strong>${esc(d.date)}</strong></div><div><span>${inv ? 'Due date' : 'Valid until'}</span><strong>${esc(d.due)}</strong></div></div>
+      ${d.ref ? `<div class="doc-ref">Quotation ref: ${esc(d.ref)}</div>` : ''}</div></div>
+  <div class="party-card"><div class="eyebrow">${inv ? 'Billed to' : 'Prepared for'}</div>${who(d.to)}</div>
   <div class="scroll"><table class="lines"><thead><tr><th>#</th><th>Description</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>Disc</th>${d.gstEnabled === false ? '' : '<th>GST</th>'}<th>Taxable</th></tr></thead>
   <tbody>${t.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.desc)}</td><td>${esc(l.hsn)}</td><td>${esc(l.qty)}</td><td>${money(l.rate)}</td><td>${esc(l.disc)}%</td>${d.gstEnabled === false ? '' : `<td>${esc(l.gst)}%</td>`}<td>${money(l.taxable)}</td></tr>`).join('')}</tbody></table></div>
   <table class="sum">${row('Taxable value', money(t.taxable))}${taxes}${t.shipping ? row('Shipping', money(t.shipping)) : ''}
     ${row('Round off', money(t.round))}${row('Total', money(t.total), 'total')}
     ${inv ? row('Received', money(d.paid || 0)) + row('Balance due', money(t.balance)) : ''}</table>
-  <p>${words(t.total)}</p>
-  ${[['Bank / UPI', d.from.bank], ['Notes', d.notes], ['Terms', d.terms]].filter(x => x[1]).map(([a, b]) => `<p><strong>${a}</strong><br>${esc(b).replace(/\n/g, '<br>')}</p>`).join('')}
-  <p class="sign">For ${esc(d.from.name)}<br><br><br>Authorised signatory</p>`;
+  <div class="amount-words">${words(t.total)}</div>
+  <div class="extras">${[['Bank / UPI', d.from.bank], ['Notes', d.notes], ['Terms', d.terms]].filter(x => x[1]).map(([a, b]) => `<div class="note-block"><strong>${a}</strong><div>${esc(b).replace(/\n/g, '<br>')}</div></div>`).join('')}</div>
+  <div class="sign"><strong>For ${esc(d.from.name)}</strong><span>Authorised signatory</span></div>`;
 }
 
 function list() {
