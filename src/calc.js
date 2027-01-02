@@ -5,7 +5,7 @@ export function totals(d) {
   const lines = d.items.map(i => {
     const gross = num(i.qty) * num(i.rate);
     const taxable = r2(gross * (1 - Math.min(num(i.disc), 100) / 100));
-    return { ...i, taxable, tax: r2(taxable * num(i.gst) / 100) };
+    return { ...i, taxable, tax: d.gstEnabled === false ? 0 : r2(taxable * num(i.gst) / 100) };
   });
   const sum = k => r2(lines.reduce((a, l) => a + l[k], 0));
   const taxable = sum('taxable'), tax = sum('tax'), shipping = num(d.shipping);

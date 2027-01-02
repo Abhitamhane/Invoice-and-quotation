@@ -8,6 +8,7 @@ button, .btn { font: inherit; padding: 7px 12px; border: 1px solid #17233b; bord
 :focus-visible { outline: 3px solid #e0a100; }
 #msg { width: 100%; margin: 0; min-height: 1.4em; font-weight: 600; }
 input, select, textarea { width: 100%; font: inherit; padding: 6px; border: 1px solid #9aa6b8; border-radius: 3px; }
+input[type="checkbox"] { width: auto; padding: 0; }
 label { display: block; margin-bottom: 8px; }
 fieldset { border: 0; background: #fff; margin: 0 0 12px; padding: 12px; min-width: 0; }
 legend { float: left; width: 100%; font-weight: 700; margin-bottom: 8px; }

@@ -23,7 +23,7 @@ const blank = type => ({
   id: crypto.randomUUID(), type, no: nextNo(type), date: day(), due: day(15), status: 'Draft', ref: '',
   from: { ...load('from', { name: '', address: '', gstin: '', phone: '', email: '', bank: '', logo: '' }) },
   to: { name: '', address: '', gstin: '', phone: '', email: '' },
-  supply: 'intra', items: [item()], shipping: 0, paid: 0, notes: '',
+  supply: 'intra', gstEnabled: true, items: [item()], shipping: 0, paid: 0, notes: '',
   terms: type === 'invoice' ? 'Payment due by the date shown above.' : 'Prices valid until the date shown above.'
 });
 let d = load('draft', null) || blank('invoice');
@@ -32,6 +32,8 @@ const get = p => p.split('.').reduce((o, k) => o[k], d);
 const set = (p, v) => { const k = p.split('.'), last = k.pop(); k.reduce((o, x) => o[x], d)[last] = v; };
 const field = (label, path, type = 'text') => `<label>${label}${type === 'area'
   ? `<textarea data-k="${path}" rows="2">${esc(get(path))}</textarea>`
+  : type === 'checkbox'
+    ? `<input type="checkbox" data-k="${path}" ${get(path) !== false ? 'checked' : ''}>`
   : `<input type="${type}" data-k="${path}" value="${esc(get(path))}" ${type === 'number' ? 'min="0" step="any"' : ''}>`}</label>`;
 const select = (label, path, opts) => `<label>${label}<select data-k="${path}">${opts.map(([v, t]) => `<option value="${v}" ${get(path) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
 const party = p => field('Name', p + '.name') + field('Address', p + '.address', 'area') + field('GSTIN', p + '.gstin') + field('Phone', p + '.phone', 'tel') + field('Email', p + '.email', 'email');
@@ -42,14 +44,15 @@ function editor() {
   <fieldset><legend>${inv ? 'Invoice' : 'Quotation'}</legend>
     ${field('Number', 'no')}${field('Date', 'date', 'date')}${field(inv ? 'Due date' : 'Valid until', 'due', 'date')}
     ${select('Status', 'status', (inv ? ['Draft', 'Sent', 'Part paid', 'Paid', 'Cancelled'] : ['Draft', 'Sent', 'Accepted', 'Rejected']).map(s => [s, s]))}
-    ${select('GST type', 'supply', [['intra', 'Same state (CGST + SGST)'], ['inter', 'Other state (IGST)']])}
+    ${field('Apply GST', 'gstEnabled', 'checkbox')}
+    ${d.gstEnabled !== false ? select('GST type', 'supply', [['intra', 'Same state (CGST + SGST)'], ['inter', 'Other state (IGST)']]) : ''}
   </fieldset>
   <fieldset><legend>Your business</legend>${party('from')}${field('Bank / UPI details', 'from.bank', 'area')}
     <label>Logo (under 500 KB)<input type="file" id="logo" accept="image/*"></label></fieldset>
   <fieldset><legend>Client</legend>${party('to')}</fieldset>
   <fieldset><legend>Items</legend>${d.items.map((it, i) => `<div class="item">
     ${field('Description', `items.${i}.desc`)}${field('HSN/SAC', `items.${i}.hsn`)}${field('Qty', `items.${i}.qty`, 'number')}
-    ${field('Rate', `items.${i}.rate`, 'number')}${field('Discount %', `items.${i}.disc`, 'number')}${field('GST %', `items.${i}.gst`, 'number')}
+    ${field('Rate', `items.${i}.rate`, 'number')}${field('Discount %', `items.${i}.disc`, 'number')}${d.gstEnabled !== false ? field('GST %', `items.${i}.gst`, 'number') : ''}
     <button type="button" data-a="remove" data-i="${i}">Remove item</button></div>`).join('')}
     <button type="button" data-a="add">Add item</button></fieldset>
   <fieldset><legend>Charges and notes</legend>${field('Shipping', 'shipping', 'number')}${inv ? field('Amount received', 'paid', 'number') : ''}
@@ -62,17 +65,17 @@ function sheet() {
   const who = p => `<strong>${esc(p.name)}</strong><br>${esc(p.address).replace(/\n/g, '<br>')}
     ${p.gstin ? `<br>GSTIN: ${esc(p.gstin)}` : ''}<br>${[p.phone, p.email].filter(Boolean).map(esc).join(', ')}`;
   const row = (a, b, c = '') => `<tr class="${c}"><th>${a}</th><td>${b}</td></tr>`;
-  const taxes = d.supply === 'intra'
+  const taxes = d.gstEnabled === false ? '' : d.supply === 'intra'
     ? row('CGST', money(Math.round(t.tax * 50) / 100)) + row('SGST', money(t.tax - Math.round(t.tax * 50) / 100))
     : row('IGST', money(t.tax));
   $('#sheet').className = d.type;
   $('#sheet').innerHTML = `
   <div class="head"><div>${d.from.logo.startsWith('data:image/') ? `<img src="${esc(d.from.logo)}" alt="Logo">` : ''}<p>${who(d.from)}</p></div>
-    <div><h2>${inv ? 'Tax invoice' : 'Quotation'}</h2><p>${esc(d.no)}<br>Date: ${esc(d.date)}<br>${inv ? 'Due' : 'Valid until'}: ${esc(d.due)}
+    <div><h2>${inv ? (d.gstEnabled === false ? 'Invoice' : 'Tax invoice') : 'Quotation'}</h2><p>${esc(d.no)}<br>Date: ${esc(d.date)}<br>${inv ? 'Due' : 'Valid until'}: ${esc(d.due)}
     ${d.ref ? `<br>Quotation ref: ${esc(d.ref)}` : ''}</p></div></div>
   <p>${inv ? 'Billed to' : 'Prepared for'}<br>${who(d.to)}</p>
-  <div class="scroll"><table class="lines"><thead><tr><th>#</th><th>Description</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>Disc</th><th>GST</th><th>Taxable</th></tr></thead>
-  <tbody>${t.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.desc)}</td><td>${esc(l.hsn)}</td><td>${esc(l.qty)}</td><td>${money(l.rate)}</td><td>${esc(l.disc)}%</td><td>${esc(l.gst)}%</td><td>${money(l.taxable)}</td></tr>`).join('')}</tbody></table></div>
+  <div class="scroll"><table class="lines"><thead><tr><th>#</th><th>Description</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>Disc</th>${d.gstEnabled === false ? '' : '<th>GST</th>'}<th>Taxable</th></tr></thead>
+  <tbody>${t.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.desc)}</td><td>${esc(l.hsn)}</td><td>${esc(l.qty)}</td><td>${money(l.rate)}</td><td>${esc(l.disc)}%</td>${d.gstEnabled === false ? '' : `<td>${esc(l.gst)}%</td>`}<td>${money(l.taxable)}</td></tr>`).join('')}</tbody></table></div>
   <table class="sum">${row('Taxable value', money(t.taxable))}${taxes}${t.shipping ? row('Shipping', money(t.shipping)) : ''}
     ${row('Round off', money(t.round))}${row('Total', money(t.total), 'total')}
     ${inv ? row('Received', money(d.paid || 0)) + row('Balance due', money(t.balance)) : ''}</table>
@@ -122,7 +125,11 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
 $('#editor').addEventListener('submit', e => e.preventDefault());
 $('#editor').addEventListener('input', e => {
   const k = e.target.dataset.k;
-  if (k) { set(k, e.target.value); changed(); }
+  if (k) {
+    set(k, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
+    if (k === 'gstEnabled') editor();
+    changed();
+  }
 });
 $('#editor').addEventListener('change', e => {
   const f = e.target.id === 'logo' && e.target.files[0];
