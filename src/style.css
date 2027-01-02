@@ -14,6 +14,8 @@ fieldset { border: 0; background: #fff; margin: 0 0 12px; padding: 12px; min-wid
 legend { float: left; width: 100%; font-weight: 700; margin-bottom: 8px; }
 legend + * { clear: both; }
 .item { border-top: 1px solid #ccd4df; padding: 10px 0; }
+.fixed-terms { padding: 10px; border-radius: 4px; background: #f7f8fa; color: #526078; font-size: 12px; }
+.fixed-terms strong { display: block; margin-bottom: 6px; color: #17233b; }
 #list { list-style: none; padding: 0; }
 #list li { display: flex; gap: 4px; margin-bottom: 4px; }
 #list button:first-child { flex: 1; text-align: left; }

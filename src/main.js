@@ -45,6 +45,7 @@ const blank = type => ({
 });
 let d = load('draft', null) || blank('invoice');
 d.from = { ...BUSINESS };
+if (d.type !== 'invoice') d.terms = QUOTATION_TERMS;
 
 const get = p => p.split('.').reduce((o, k) => o[k], d);
 const set = (p, v) => { const k = p.split('.'), last = k.pop(); k.reduce((o, x) => o[x], d)[last] = v; };
@@ -72,7 +73,9 @@ function editor() {
     <button type="button" data-a="remove" data-i="${i}">Remove item</button></div>`).join('')}
     <button type="button" data-a="add">Add item</button></fieldset>
   <fieldset><legend>Charges and notes</legend>${field('Shipping', 'shipping', 'number')}${inv ? field('Amount received', 'paid', 'number') : ''}
-      ${field('Notes', 'notes', 'area')}${inv ? '' : field('Warranty', 'warranty', 'area')}${field('Terms', 'terms', 'area')}</fieldset>`;
+      ${field('Notes', 'notes', 'area')}${inv ? '' : field('Warranty', 'warranty', 'area')}${inv
+        ? field('Terms', 'terms', 'area')
+        : `<div class="fixed-terms"><strong>Terms (fixed)</strong><div>${esc(QUOTATION_TERMS).replace(/\n/g, '<br>')}</div></div>`}</fieldset>`;
   $('[data-a=convert]').hidden = inv;
 }
 
@@ -101,7 +104,7 @@ function sheet() {
     ${row('Round off', money(t.round))}${row('Total', money(t.total), 'total')}
     ${inv ? row('Received', money(d.paid || 0)) + row('Balance due', money(t.balance)) : ''}</table>
   <div class="amount-words">${words(t.total)}</div>
-  <div class="extras">${[['Bank / UPI', d.from.bank], ['Notes', d.notes], ['Warranty', inv ? '' : d.warranty], ['Terms', d.terms]].filter(x => x[1]).map(([a, b]) => `<div class="note-block"><strong>${a}</strong><div>${esc(b).replace(/\n/g, '<br>')}</div></div>`).join('')}</div>
+  <div class="extras">${[['Bank / UPI', d.from.bank], ['Notes', d.notes], ['Warranty', inv ? '' : d.warranty], ['Terms', inv ? d.terms : QUOTATION_TERMS]].filter(x => x[1]).map(([a, b]) => `<div class="note-block"><strong>${a}</strong><div>${esc(b).replace(/\n/g, '<br>')}</div></div>`).join('')}</div>
   <div class="sign"><strong>For ${esc(d.from.name)}</strong><span>Authorised signatory</span></div>`;
 }
 
@@ -113,7 +116,14 @@ function list() {
 }
 
 function changed() { sheet(); store('draft', d); }
-function show(next) { d = { ...next, from: { ...BUSINESS } }; editor(); changed(); say(''); }
+function show(next) {
+  d = {
+    ...next,
+    from: { ...BUSINESS },
+    terms: next.type === 'invoice' ? next.terms : QUOTATION_TERMS
+  };
+  editor(); changed(); say('');
+}
 const copyOf = (type, ref = '') => ({ ...structuredClone(d), id: crypto.randomUUID(), type, no: nextNo(type), date: day(), due: day(15), status: 'Draft', paid: 0, ref });
 
 const actions = {
