@@ -8,7 +8,14 @@ const load = (k, f) => { try { return JSON.parse(localStorage.getItem(k)) ?? f; 
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { say('Could not save: browser storage is full or blocked.'); return false; } };
 const say = t => { $('#msg').textContent = t; };
 const day = (add = 0) => { const d = new Date(Date.now() + add * 864e5); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
-const item = () => ({ desc: '', hsn: '', qty: 1, rate: 0, disc: 0, gst: 18 });
+const item = () => ({ desc: '', qty: 1, rate: 0, disc: '', gst: 18 });
+const DEFAULT_TERMS = `No Hidden Charges: There are no additional or hidden charges beyond the total stated above.
+Payment Terms: A 70% advance is required upfront, with the remaining 30% balance due immediately upon completion of the work.
+Rate Concerns: Any questions or concerns about the quoted rates must be raised before work begins. Invoice amount disputes or changes will not be entertained afterward.
+Delivery Timeline: Delivery will take around 1 working day.
+Additional Work: Any extra work or items not listed above will attract additional charges.
+Quality Assurance: Quality workmanship and satisfaction are guaranteed
+Quotation Validity: This quotation remains valid until the next rate update from our suppliers.`;
 
 let docs = load('docs', []);
 
@@ -24,7 +31,7 @@ const blank = type => ({
   from: { ...load('from', { name: '', address: '', gstin: '', phone: '', email: '', bank: '', logo: '' }) },
   to: { name: '', address: '', gstin: '', phone: '', email: '' },
   supply: 'intra', gstEnabled: true, items: [item()], shipping: 0, paid: 0, notes: '',
-  terms: type === 'invoice' ? 'Payment due by the date shown above.' : 'Prices valid until the date shown above.'
+  terms: DEFAULT_TERMS
 });
 let d = load('draft', null) || blank('invoice');
 
@@ -51,8 +58,8 @@ function editor() {
     <label>Logo (under 500 KB)<input type="file" id="logo" accept="image/*"></label></fieldset>
   <fieldset><legend>Client</legend>${party('to')}</fieldset>
   <fieldset><legend>Items</legend>${d.items.map((it, i) => `<div class="item">
-    ${field('Description', `items.${i}.desc`)}${field('HSN/SAC', `items.${i}.hsn`)}${field('Qty', `items.${i}.qty`, 'number')}
-    ${field('Rate', `items.${i}.rate`, 'number')}${field('Discount %', `items.${i}.disc`, 'number')}${d.gstEnabled !== false ? field('GST %', `items.${i}.gst`, 'number') : ''}
+    ${field('Description', `items.${i}.desc`)}${field('Qty', `items.${i}.qty`, 'number')}
+    ${field('Rate', `items.${i}.rate`, 'number')}${field('Discount % (optional)', `items.${i}.disc`, 'number')}${d.gstEnabled !== false ? field('GST %', `items.${i}.gst`, 'number') : ''}
     <button type="button" data-a="remove" data-i="${i}">Remove item</button></div>`).join('')}
     <button type="button" data-a="add">Add item</button></fieldset>
   <fieldset><legend>Charges and notes</legend>${field('Shipping', 'shipping', 'number')}${inv ? field('Amount received', 'paid', 'number') : ''}
@@ -62,6 +69,7 @@ function editor() {
 
 function sheet() {
   const t = totals(d), inv = d.type === 'invoice';
+  const hasDiscount = d.items.some(i => Number(i.disc) > 0);
   const who = p => `<div class="party-details"><strong>${esc(p.name)}</strong>
     ${p.address ? `<div class="party-address">${esc(p.address).replace(/\n/g, '<br>')}</div>` : ''}
     ${p.gstin ? `<div class="party-meta">GSTIN: ${esc(p.gstin)}</div>` : ''}
@@ -78,8 +86,8 @@ function sheet() {
       <div class="doc-dates"><div><span>Date</span><strong>${esc(d.date)}</strong></div><div><span>${inv ? 'Due date' : 'Valid until'}</span><strong>${esc(d.due)}</strong></div></div>
       ${d.ref ? `<div class="doc-ref">Quotation ref: ${esc(d.ref)}</div>` : ''}</div></div>
   <div class="party-card"><div class="eyebrow">${inv ? 'Billed to' : 'Prepared for'}</div>${who(d.to)}</div>
-  <div class="scroll"><table class="lines"><thead><tr><th>#</th><th>Description</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>Disc</th>${d.gstEnabled === false ? '' : '<th>GST</th>'}<th>Taxable</th></tr></thead>
-  <tbody>${t.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.desc)}</td><td>${esc(l.hsn)}</td><td>${esc(l.qty)}</td><td>${money(l.rate)}</td><td>${esc(l.disc)}%</td>${d.gstEnabled === false ? '' : `<td>${esc(l.gst)}%</td>`}<td>${money(l.taxable)}</td></tr>`).join('')}</tbody></table></div>
+  <div class="scroll"><table class="lines"><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Rate</th>${hasDiscount ? '<th>Disc</th>' : ''}${d.gstEnabled === false ? '' : '<th>GST</th>'}<th>Taxable</th></tr></thead>
+  <tbody>${t.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.desc)}</td><td>${esc(l.qty)}</td><td>${money(l.rate)}</td>${hasDiscount ? `<td>${esc(l.disc)}%</td>` : ''}${d.gstEnabled === false ? '' : `<td>${esc(l.gst)}%</td>`}<td>${money(l.taxable)}</td></tr>`).join('')}</tbody></table></div>
   <table class="sum">${row('Taxable value', money(t.taxable))}${taxes}${t.shipping ? row('Shipping', money(t.shipping)) : ''}
     ${row('Round off', money(t.round))}${row('Total', money(t.total), 'total')}
     ${inv ? row('Received', money(d.paid || 0)) + row('Balance due', money(t.balance)) : ''}</table>
