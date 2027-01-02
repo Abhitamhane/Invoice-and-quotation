@@ -40,7 +40,7 @@ const blank = type => ({
   id: crypto.randomUUID(), type, no: nextNo(type), date: day(), due: day(15), status: 'Draft', ref: '',
   from: { ...BUSINESS },
   to: { name: '', address: '', gstin: '', phone: '', email: '' },
-  supply: 'intra', gstEnabled: true, items: [item()], shipping: 0, paid: 0, notes: '',
+  supply: 'intra', gstEnabled: true, items: [item()], shipping: 0, paid: 0, notes: '', warranty: '',
   terms: type === 'invoice' ? 'Payment due by the date shown above.' : QUOTATION_TERMS
 });
 let d = load('draft', null) || blank('invoice');
@@ -72,7 +72,7 @@ function editor() {
     <button type="button" data-a="remove" data-i="${i}">Remove item</button></div>`).join('')}
     <button type="button" data-a="add">Add item</button></fieldset>
   <fieldset><legend>Charges and notes</legend>${field('Shipping', 'shipping', 'number')}${inv ? field('Amount received', 'paid', 'number') : ''}
-    ${field('Notes', 'notes', 'area')}${field('Terms', 'terms', 'area')}</fieldset>`;
+      ${field('Notes', 'notes', 'area')}${inv ? '' : field('Warranty', 'warranty', 'area')}${field('Terms', 'terms', 'area')}</fieldset>`;
   $('[data-a=convert]').hidden = inv;
 }
 
@@ -101,7 +101,7 @@ function sheet() {
     ${row('Round off', money(t.round))}${row('Total', money(t.total), 'total')}
     ${inv ? row('Received', money(d.paid || 0)) + row('Balance due', money(t.balance)) : ''}</table>
   <div class="amount-words">${words(t.total)}</div>
-  <div class="extras">${[['Bank / UPI', d.from.bank], ['Notes', d.notes], ['Terms', d.terms]].filter(x => x[1]).map(([a, b]) => `<div class="note-block"><strong>${a}</strong><div>${esc(b).replace(/\n/g, '<br>')}</div></div>`).join('')}</div>
+  <div class="extras">${[['Bank / UPI', d.from.bank], ['Notes', d.notes], ['Warranty', inv ? '' : d.warranty], ['Terms', d.terms]].filter(x => x[1]).map(([a, b]) => `<div class="note-block"><strong>${a}</strong><div>${esc(b).replace(/\n/g, '<br>')}</div></div>`).join('')}</div>
   <div class="sign"><strong>For ${esc(d.from.name)}</strong><span>Authorised signatory</span></div>`;
 }
 
