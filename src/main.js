@@ -1,4 +1,5 @@
 import './style.css';
+import logoUrl from '../logo.png';
 import { totals, words } from './calc.js';
 
 const $ = s => document.querySelector(s);
@@ -9,6 +10,15 @@ const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 const say = t => { $('#msg').textContent = t; };
 const day = (add = 0) => { const d = new Date(Date.now() + add * 864e5); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const item = () => ({ desc: '', qty: 1, rate: 0, disc: '', gst: 18 });
+const BUSINESS = Object.freeze({
+  name: 'POLE ELECTRICAL AND SURVEILLANCE SYSTEM',
+  address: 'CHIKHALI-SANE CHOWK ROAD NEAR BANK OF MAHARASHTRA CHIKHALI PUNE-411062',
+  gstin: '',
+  phone: '+91 96890 92748',
+  email: 'anilpole85@gmail.com',
+  bank: '',
+  logo: logoUrl
+});
 const QUOTATION_TERMS = `No Hidden Charges: There are no additional or hidden charges beyond the total stated above.
 Payment Terms: A 70% advance is required upfront, with the remaining 30% balance due immediately upon completion of the work.
 Rate Concerns: Any questions or concerns about the quoted rates must be raised before work begins. Invoice amount disputes or changes will not be entertained afterward.
@@ -28,12 +38,13 @@ function nextNo(type) {
 }
 const blank = type => ({
   id: crypto.randomUUID(), type, no: nextNo(type), date: day(), due: day(15), status: 'Draft', ref: '',
-  from: { ...load('from', { name: '', address: '', gstin: '', phone: '', email: '', bank: '', logo: '' }) },
+  from: { ...BUSINESS },
   to: { name: '', address: '', gstin: '', phone: '', email: '' },
   supply: 'intra', gstEnabled: true, items: [item()], shipping: 0, paid: 0, notes: '',
   terms: type === 'invoice' ? 'Payment due by the date shown above.' : QUOTATION_TERMS
 });
 let d = load('draft', null) || blank('invoice');
+d.from = { ...BUSINESS };
 
 const get = p => p.split('.').reduce((o, k) => o[k], d);
 const set = (p, v) => { const k = p.split('.'), last = k.pop(); k.reduce((o, x) => o[x], d)[last] = v; };
@@ -54,8 +65,6 @@ function editor() {
     ${field('Apply GST', 'gstEnabled', 'checkbox')}
     ${d.gstEnabled !== false ? select('GST type', 'supply', [['intra', 'Same state (CGST + SGST)'], ['inter', 'Other state (IGST)']]) : ''}
   </fieldset>
-  <fieldset><legend>Your business</legend>${party('from')}${field('Bank / UPI details', 'from.bank', 'area')}
-    <label>Logo (under 500 KB)<input type="file" id="logo" accept="image/*"></label></fieldset>
   <fieldset><legend>Client</legend>${party('to')}</fieldset>
   <fieldset><legend>Items</legend>${d.items.map((it, i) => `<div class="item">
     ${field('Description', `items.${i}.desc`)}${field('Qty', `items.${i}.qty`, 'number')}
@@ -80,7 +89,7 @@ function sheet() {
     : row('IGST', money(t.tax));
   $('#sheet').className = d.type;
   $('#sheet').innerHTML = `
-  <div class="head"><div class="seller">${d.from.logo.startsWith('data:image/') ? `<img class="brand-logo" src="${esc(d.from.logo)}" alt="Logo">` : ''}${who(d.from)}</div>
+  <div class="head"><div class="seller">${d.from.logo ? `<img class="brand-logo" src="${esc(d.from.logo)}" alt="Logo">` : ''}${who(d.from)}</div>
     <div class="doc-info"><h2>${inv ? (d.gstEnabled === false ? 'Invoice' : 'Tax invoice') : 'Quotation'}</h2>
       <div class="doc-number">${esc(d.no)}</div>
       <div class="doc-dates"><div><span>Date</span><strong>${esc(d.date)}</strong></div><div><span>${inv ? 'Due date' : 'Valid until'}</span><strong>${esc(d.due)}</strong></div></div>
@@ -104,7 +113,7 @@ function list() {
 }
 
 function changed() { sheet(); store('draft', d); }
-function show(next) { d = next; editor(); changed(); say(''); }
+function show(next) { d = { ...next, from: { ...BUSINESS } }; editor(); changed(); say(''); }
 const copyOf = (type, ref = '') => ({ ...structuredClone(d), id: crypto.randomUUID(), type, no: nextNo(type), date: day(), due: day(15), status: 'Draft', paid: 0, ref });
 
 const actions = {
@@ -116,7 +125,7 @@ const actions = {
     if (!d.no.trim() || !d.to.name.trim()) return say('Add a document number and client name, then save.');
     if (docs.some(x => x.no === d.no && x.id !== d.id)) return say(`${d.no} is already used. Change the number.`);
     const next = [structuredClone(d), ...docs.filter(x => x.id !== d.id)];
-    if (store('docs', next)) { docs = next; store('from', d.from); list(); say(`${d.no} saved.`); }
+    if (store('docs', next)) { docs = next; list(); say(`${d.no} saved.`); }
   },
   print: () => window.print(),
   copy: () => show(copyOf(d.type)),
@@ -142,14 +151,6 @@ $('#editor').addEventListener('input', e => {
     if (k === 'gstEnabled') editor();
     changed();
   }
-});
-$('#editor').addEventListener('change', e => {
-  const f = e.target.id === 'logo' && e.target.files[0];
-  if (!f) return;
-  if (f.size > 500000) return say('Logo is too large. Choose one under 500 KB.');
-  const r = new FileReader();
-  r.onload = () => { d.from.logo = r.result; changed(); };
-  r.readAsDataURL(f);
 });
 $('#search').addEventListener('input', list);
 $('#import').addEventListener('change', async e => {
