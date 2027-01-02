@@ -9,7 +9,7 @@ const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 const say = t => { $('#msg').textContent = t; };
 const day = (add = 0) => { const d = new Date(Date.now() + add * 864e5); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const item = () => ({ desc: '', qty: 1, rate: 0, disc: '', gst: 18 });
-const DEFAULT_TERMS = `No Hidden Charges: There are no additional or hidden charges beyond the total stated above.
+const QUOTATION_TERMS = `No Hidden Charges: There are no additional or hidden charges beyond the total stated above.
 Payment Terms: A 70% advance is required upfront, with the remaining 30% balance due immediately upon completion of the work.
 Rate Concerns: Any questions or concerns about the quoted rates must be raised before work begins. Invoice amount disputes or changes will not be entertained afterward.
 Delivery Timeline: Delivery will take around 1 working day.
@@ -31,7 +31,7 @@ const blank = type => ({
   from: { ...load('from', { name: '', address: '', gstin: '', phone: '', email: '', bank: '', logo: '' }) },
   to: { name: '', address: '', gstin: '', phone: '', email: '' },
   supply: 'intra', gstEnabled: true, items: [item()], shipping: 0, paid: 0, notes: '',
-  terms: DEFAULT_TERMS
+  terms: type === 'invoice' ? 'Payment due by the date shown above.' : QUOTATION_TERMS
 });
 let d = load('draft', null) || blank('invoice');
 
