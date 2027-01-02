@@ -60,10 +60,14 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 @media (max-width: 1000px) { #app { grid-template-columns: 1fr; } #sheet { padding: 24px; } }
 @media (max-width: 560px) { #sheet { padding: 18px; } .head { grid-template-columns: 1fr; } .doc-info { text-align: left; } .doc-dates { justify-content: flex-start; } .extras { grid-template-columns: 1fr; } }
 @media print {
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 0; }
   body { background: #fff; font-size: 12px; }
   header, aside, #editor { display: none; }
   #app { display: block; padding: 0; }
-  #sheet { padding: 0; border: 0; border-radius: 0; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  #sheet { padding: 12mm; border: 0; border-radius: 0; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .head { grid-template-columns: minmax(0, 1fr) auto; }
+  .doc-info { min-width: 150px; text-align: right; }
+  .doc-dates { justify-content: flex-end; }
+  .extras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .head, .party-card, .amount-words, .note-block, tr, .sign { break-inside: avoid; }
 }
